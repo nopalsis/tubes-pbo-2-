@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcoHome · SmartPower Simulator</title>
+<style>
+:root{--mint:#C1EBE9;--cream:#FFF7C5;--orange:#F4AE52;--ink:#4F252E;--bg:var(--cream);--card:#fff;--text:var(--ink);--muted:rgba(79,37,46,.7);--pri:var(--orange);--acc:var(--orange);--bad:var(--ink);--bd:rgba(79,37,46,.14);--soft:var(--mint);color-scheme:light}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+#loader{position:fixed;inset:0;background:var(--ink);color:var(--cream);display:grid;place-content:center;justify-items:center;gap:10px;z-index:99;transition:opacity .5s,visibility .5s;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+#loader.off{opacity:0;visibility:hidden}.ldr{font-size:3rem;background:var(--orange);width:84px;height:84px;border-radius:50%;display:grid;place-items:center;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12);box-shadow:0 0 0 18px rgba(244,174,82,.25)}}
+@keyframes float{50%{transform:translateY(-26px) translateX(10px)}}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+#hd{position:fixed;top:0;left:0;right:0;z-index:50;padding:16px 0;padding-top:calc(16px + env(safe-area-inset-top,0px));transition:.3s}
+#hd.sc{background:rgba(79,37,46,.94);backdrop-filter:blur(8px);padding-top:calc(9px + env(safe-area-inset-top,0px));padding-bottom:9px;box-shadow:0 6px 24px rgba(79,37,46,.25)}
+.hdr{display:flex;align-items:center;gap:18px}.logo{font-size:1.35rem;font-weight:800;color:var(--cream);text-decoration:none;margin-right:auto}.logo b{color:var(--orange)}
+#mn{display:flex;gap:6px}#mn a{color:var(--cream);text-decoration:none;font-weight:600;padding:7px 13px;border-radius:99px;transition:.2s}
+#mn a:hover,#mn a.on{background:var(--orange);color:var(--ink)}
+.burger{display:none;background:var(--orange);font-size:1.2rem;padding:6px 12px}
+.hero{position:relative;min-height:100vh;padding:130px 0 80px;color:var(--cream);overflow:hidden;background:radial-gradient(620px 420px at 88% 18%,rgba(193,235,233,.24),transparent),radial-gradient(520px 420px at 8% 92%,rgba(244,174,82,.26),transparent),var(--ink)}
+.blob{position:absolute;border-radius:50%;animation:float 9s ease-in-out infinite;pointer-events:none}
+.hg{position:relative;display:grid;gap:40px;grid-template-columns:1.25fr 1fr;align-items:center}
+.slides{display:grid}.slide{grid-area:1/1;opacity:0;visibility:hidden;transform:translateX(34px);transition:.7s}.slide.on{opacity:1;visibility:visible;transform:none}
+.eyebrow{display:inline-block;letter-spacing:.22em;text-transform:uppercase;font-weight:800;font-size:.78rem;color:var(--ink);background:var(--orange);border-radius:99px;padding:5px 14px}
+.slide h1{font-size:clamp(2.2rem,5.6vw,4.2rem);line-height:1.04;margin:16px 0;text-transform:uppercase;font-weight:800;letter-spacing:-.01em}.slide h1 em{font-style:normal;color:var(--orange)}
+.slide p{font-size:1.1rem;max-width:52ch;color:rgba(255,247,197,.86);margin:0}
+.slide.on .eyebrow,.slide.on h1,.slide.on p{animation:rise .8s both}.slide.on h1{animation-delay:.12s}.slide.on p{animation-delay:.24s}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn,button{font:inherit;background:var(--orange);color:var(--ink);border:0;border-radius:99px;padding:10px 20px;cursor:pointer;font-weight:700;text-decoration:none;display:inline-block;transition:transform .15s,box-shadow .2s}
+.btn:hover,button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(79,37,46,.22)}button:active{transform:scale(.96)}
+.btn.lg{padding:13px 28px;text-transform:uppercase;letter-spacing:.06em;font-size:.9rem}
+.btn.ghost{background:transparent;color:var(--cream);box-shadow:inset 0 0 0 2px var(--cream)}.btn.ghost:hover{background:var(--cream);color:var(--ink)}
+.ctrl{display:flex;gap:10px;align-items:center;margin-top:30px}.ctrl>button{padding:6px 14px;background:rgba(255,247,197,.16);color:var(--cream)}
+.dot{width:10px;height:10px;padding:0;border-radius:50%;background:rgba(255,247,197,.35);transition:.3s}.dot.on{width:30px;border-radius:9px;background:var(--orange)}
+.gcard{background:rgba(255,247,197,.08);border:1px solid rgba(255,247,197,.22);border-radius:28px;padding:26px;text-align:center;backdrop-filter:blur(6px)}
+.gtitle{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem;margin-bottom:10px}
+.gauge{--gtrack:rgba(255,247,197,.2);--garc:var(--orange);--gtrip:var(--cream);position:relative;width:min(240px,100%);margin:0 auto}
+.light .gauge{--gtrack:var(--mint);--gtrip:var(--ink)}
+.gauge svg{width:100%;display:block}.gt,.g-arc{fill:none;stroke-width:13;stroke-linecap:round}.gt{stroke:var(--gtrack)}.g-arc{stroke:var(--garc);stroke-dasharray:0 428;transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.gauge.trip .g-arc{stroke:var(--gtrip)}.gauge.trip{animation:pulse 1.2s infinite}
+.gc{position:absolute;inset:0;display:grid;place-content:center;justify-items:center}.gc b{font-size:2.5rem;line-height:1}.gc span{opacity:.75;font-size:.85rem}.gc em{font-style:normal;font-weight:800;font-size:.75rem;letter-spacing:.14em;background:var(--orange);color:var(--ink);border-radius:99px;padding:3px 12px;margin-top:8px}
+.gmeta{margin-top:12px;font-size:.88rem;opacity:.85}
+.band{background:var(--orange);color:var(--ink);padding:30px 0}.bg4{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));text-align:center}
+.bg4 b{display:block;font-size:2.4rem;line-height:1.1;font-weight:800}.bg4 span{font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.76rem}
+section.sec{padding:84px 0;position:relative}.sec.alt{background:#fff}.sec.mint{background:var(--mint)}
+.st{font-size:clamp(1.6rem,3.2vw,2.4rem);text-transform:uppercase;letter-spacing:.03em;margin:0 0 8px;font-weight:800}.st::after{content:"";display:block;width:64px;height:5px;border-radius:9px;background:var(--orange);margin-top:12px}
+.lead{color:var(--muted);max-width:62ch;margin:0 0 30px}
+.rv{opacity:0;transform:translateY(28px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
+.fg{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.fc{background:#fff;border-radius:24px;padding:26px;border:1px solid var(--bd);transition:.3s;box-shadow:0 4px 14px rgba(79,37,46,.06)}
+.fc:hover{transform:translateY(-8px);box-shadow:0 18px 34px rgba(79,37,46,.16)}.fc i{font-style:normal;display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:var(--mint);font-size:1.7rem;margin-bottom:14px;transition:.4s}.fc:hover i{background:var(--orange);transform:rotate(-8deg) scale(1.08)}
+.fc h3{margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em;font-size:1.02rem}.fc p{margin:0;color:var(--muted)}
+.sg{display:grid;gap:18px;grid-template-columns:330px 1fr;align-items:start}
+.card{background:#fff;border:1px solid var(--bd);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px rgba(79,37,46,.07)}
+.alt .card{background:var(--cream)}.light.card{margin:0}
+h2{font-size:1.02rem;margin:0 0 10px}.sub{color:var(--muted);margin:0 0 10px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}.grid>.card{margin:0}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:14px}
+.stat{background:var(--mint);border-radius:16px;padding:12px 14px}.stat b{display:block;font-size:1.45rem}.stat:nth-child(2){background:var(--cream);border:1px solid var(--bd)}.stat:nth-child(3){background:rgba(244,174,82,.3)}.stat span{color:var(--muted);font-size:.8rem}
+.bar{height:12px;border-radius:99px;background:var(--mint);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--orange);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.warn{background:var(--ink);color:var(--cream);border-radius:16px;padding:12px 14px;margin-bottom:14px;font-weight:600;animation:rise .4s both}
+.eco{background:linear-gradient(135deg,var(--cream),#fff)!important}.eco ul{margin:0;padding-left:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input{font:inherit;color:var(--ink)}
+button.sec,.tabs button{background:var(--mint)}button.bad{background:var(--ink);color:var(--cream)}button.sm{padding:5px 12px;font-size:.85rem}
+select,input[type=text],input[type=number]{background:#fff;border:1.5px solid var(--mint);border-radius:12px;padding:7px 10px;min-width:0}
+select:focus,input:focus{outline:2px solid var(--orange);outline-offset:1px}input[type=number]{width:76px}input[type=range],input[type=checkbox]{accent-color:var(--orange)}
+.dev{border-top:1px dashed var(--bd);padding:11px 0}.dev:first-of-type{border-top:0}.dh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.dn{font-weight:700}.cl{color:var(--muted);font-size:.78rem}.w{font-variant-numeric:tabular-nums;font-weight:700}.w.neg{background:var(--orange);border-radius:99px;padding:1px 9px}
+.tg{min-width:60px}.tg.off{background:var(--mint);color:var(--muted)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:7px;font-size:.85rem}.ctl select{font-size:.85rem;padding:4px 8px;max-width:150px}
+.badge{font-size:.76rem;border-radius:99px;padding:3px 10px;background:var(--mint);font-weight:600}.badge.bad{background:var(--ink);color:var(--cream)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px}.tabs button{white-space:nowrap;flex:none}.tabs button.on{background:var(--orange);box-shadow:0 3px 10px rgba(79,37,46,.2)}
+.tblw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:.88rem}.tbl th,.tbl td{padding:8px;border-top:1px dashed var(--bd);text-align:left;vertical-align:top}.tbl th{background:var(--mint);border-top:0}.tbl tr.me td{background:var(--cream);font-weight:700}
+details.card summary{cursor:pointer;font-weight:700;list-style:none}details.card summary::before{content:"➕ "}details[open].card summary::before{content:"➖ "}
+.form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.spark{width:100%;height:auto;background:var(--cream);border-radius:14px;border:1px solid var(--bd)}
+.code{background:var(--ink);color:var(--cream);border-radius:14px;padding:12px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.pillok{background:var(--mint);border-radius:99px;padding:2px 10px;font-weight:700}.pillbad{background:var(--ink);color:var(--cream);border-radius:99px;padding:2px 10px;font-weight:700}
+.big{font-size:2.4rem;font-weight:800;line-height:1}
+#log{max-height:260px;overflow:auto;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--cream);border:1px solid var(--bd);border-radius:14px;padding:10px}
+#log div{padding:1px 0}.t-bad{font-weight:700}.t-acc{color:#a9650b;font-weight:600}
+label{font-size:.85rem;color:var(--muted)}.note{font-size:.8rem;color:var(--muted);margin-top:8px}
+.cta{background:var(--ink);color:var(--cream);text-align:center;padding:70px 0;position:relative;overflow:hidden}.cta h2{font-size:clamp(1.6rem,3.4vw,2.5rem);text-transform:uppercase;margin:0 0 10px}.cta p{margin:0 0 24px;opacity:.85}
+footer{background:var(--ink);color:rgba(255,247,197,.75);padding:22px 0 calc(22px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,247,197,.15);font-size:.85rem;text-align:center}
+.demo{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));background:var(--ink);color:var(--cream);border-radius:22px;padding:16px 18px;z-index:60;box-shadow:0 14px 38px rgba(79,37,46,.4);animation:rise .4s both}
+.demo[hidden]{display:none}.demo b{color:var(--orange)}.demo p{margin:6px 0 12px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--orange);color:var(--ink);padding:11px 18px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;z-index:90;box-shadow:0 8px 24px rgba(79,37,46,.3)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:860px){.hg,.sg{grid-template-columns:1fr}.hero{padding-top:110px}.burger{display:block}#mn{display:none;position:absolute;top:100%;left:12px;right:12px;flex-direction:column;background:var(--ink);border-radius:20px;padding:10px;box-shadow:0 14px 30px rgba(79,37,46,.35)}#mn.open{display:flex}section.sec{padding:60px 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="loader"><div class="ldr">⚡</div>EcoHome</div>
+<header id="hd"><div class="wrap hdr"><a href="#home" class="logo">⚡ Eco<b>Home</b></a>
+<nav id="mn"><a href="#home">Beranda</a><a href="#simulasi">Simulasi</a><a href="#ruangan">Ruangan</a><a href="#bukti">Bukti PBO</a><a href="#hemat">Hemat &amp; Tagihan</a></nav>
+<button class="sm" data-act="demo">▶ Demo</button><button class="burger" id="bg" aria-label="Menu">☰</button></div></header>
+<section id="home" class="hero"><div class="blob" style="width:230px;height:230px;background:rgba(244,174,82,.18);top:14%;left:-60px"></div><div class="blob" style="width:150px;height:150px;background:rgba(193,235,233,.16);bottom:10%;right:6%;animation-delay:-3s"></div><div class="blob" style="width:70px;height:70px;background:rgba(255,247,197,.2);top:30%;right:38%;animation-delay:-6s"></div>
+<div class="wrap hg"><div><div class="slides" id="slides"></div><div class="ctas"><a class="btn lg" href="#simulasi">Lihat Simulasi</a><button class="btn ghost lg" data-act="demo">▶ Demo Terpandu</button></div><div class="ctrl"><button id="pv" aria-label="Sebelumnya">‹</button><span id="dots" class="row"></span><button id="nx" aria-label="Berikutnya">›</button></div></div>
+<div class="gcard"><div class="gtitle">Beban rumah saat ini</div><div class="gslot"></div><div class="gmeta g-cap"></div></div></div></section>
+<section class="band"><div class="wrap bg4" id="cnt"></div></section>
+<section class="sec" id="fitur"><div class="wrap"><h2 class="st rv">Fitur Utama</h2><p class="lead rv">Simulasi manajemen beban energi rumah pintar berbasis pemrograman berorientasi objek.</p><div class="fg" id="fg"></div></div></section>
+<section class="sec light" id="simulasi" style="background:var(--cream)"><div class="wrap"><h2 class="st rv">Simulasi Beban Energi</h2><p class="lead rv">Nyalakan perangkat, pantau total beban terhadap batas hunian, dan lihat load shedding bekerja otomatis.</p><div class="sg rv"><div class="card light" style="text-align:center"><div class="gtitle">Beban netto</div><div class="gslot"></div><div class="gmeta g-cap"></div></div><div id="v-sim"></div></div></div></section>
+<section class="sec alt" id="ruangan"><div class="wrap"><h2 class="st rv">Ruangan &amp; Perangkat</h2><p class="lead rv">Kelola ruangan, panel sirkuit, dan perangkat. Pindahkan perangkat atau hapus ruangan untuk melihat komposisi dan agregasi.</p><div class="rv" id="v-ruang"></div></div></section>
+<section class="sec mint" id="bukti"><div class="wrap"><h2 class="st rv">Bukti Konsep PBO</h2><p class="lead rv" style="color:var(--ink)">Polimorfisme, siklus hidup objek, arsitektur kelas, dan uji skenario otomatis.</p><div class="rv" id="v-bukti"></div></div></section>
+<section class="sec" id="hemat"><div class="wrap"><h2 class="st rv">Hemat Energi &amp; Tagihan</h2><p class="lead rv">Skor efisiensi, tips hemat otomatis, dan proyeksi tagihan listrik bulanan.</p><div class="rv" id="v-hemat"></div></div></section>
+<section class="cta"><div class="blob" style="width:200px;height:200px;background:rgba(244,174,82,.2);top:-60px;right:8%"></div><div class="wrap rv"><h2>Siap didemokan?</h2><p>Jalankan demo terpandu 6 langkah untuk presentasi.</p><button class="btn lg" data-act="demo">▶ Mulai Demo Terpandu</button></div></section>
+<footer><div class="wrap">⚡ EcoHome · Proyek Akhir Pemrograman Berorientasi Objek · Teknik Komputer, Universitas Jenderal Soedirman</div></footer>
+<div class="demo" id="demo" hidden><b id="d-t"></b><p id="d-c"></p><div class="row"><button class="sm" id="d-n" data-act="demonext">Lanjut ▶</button><button class="sm sec" data-act="democlose">Tutup</button></div></div>
+<div id="toast"></div>
+<script>
+
+/* ===== Domain PBO (versi JavaScript) ===== */
+const logs = []; let muted = false;
+function catat(msg, tipe) { if (muted) return; logs.unshift({ msg, tipe: tipe || '' }); if (logs.length > 60) logs.pop(); }
+
+class BebanListrik { // kelas abstrak
+  constructor(nama, daya, prio) {
+    if (new.target === BebanListrik) throw new TypeError('BebanListrik adalah kelas abstrak');
+    this._nama = nama; this._daya = daya; this._prio = prio; this._aktif = false; this.id = ++BebanListrik.n;
+  }
+  get nama() { return this._nama; } get aktif() { return this._aktif; }
+  get prioritas() { return this._prio; } get dayaNominal() { return this._daya; }
+  setDayaNominal(v) { if (!(v > 0)) return false; this._daya = v; return true; }
+  setPrioritas(v) { if (![1, 2, 3].includes(v)) return false; this._prio = v; return true; }
+  hitungDayaAktif() { throw new Error('abstrak'); }
+  nyalakan() { throw new Error('abstrak'); }
+  matikan() { throw new Error('abstrak'); }
+}
+BebanListrik.n = 0;
+
+class LampuCerdas extends BebanListrik {
+  constructor(n, p) { super(n, 12, p || 1); this._k = 100; }
+  get kecerahan() { return this._k; }
+  setKecerahan(v) { if (v < 10 || v > 100) return false; this._k = v; return true; }
+  hitungDayaAktif() { return this._aktif ? this._daya * this._k / 100 : 0; }
+  nyalakan() { this._aktif = true; } matikan() { this._aktif = false; }
+}
+class AirConditioner extends BebanListrik {
+  constructor(n, p) { super(n, 900, p || 2); this._suhu = 24; }
+  get suhu() { return this._suhu; }
+  setSuhu(v) { if (!Number.isInteger(v) || v < 16 || v > 30) return false; this._suhu = v; return true; } // enkapsulasi + validasi
+  hitungDayaAktif() { return this._aktif ? this._daya * (1 + (30 - this._suhu) * 0.03) : 0; }
+  nyalakan() { this._aktif = true; } matikan() { this._aktif = false; }
+}
+class WaterHeater extends BebanListrik {
+  constructor(n, p) { super(n, 1200, p || 3); }
+  hitungDayaAktif() { return this._aktif ? this._daya : 0; }
+  nyalakan() { this._aktif = true; } matikan() { this._aktif = false; }
+}
+class InverterSurya extends BebanListrik {
+  constructor(n, p) { super(n, 800, p || 1); this._irr = 0.8; }
+  hitungDayaAktif() { return this._aktif ? -this._daya * this._irr : 0; } // sumber: daya negatif
+  nyalakan() { this._aktif = true; } matikan() { this._aktif = false; }
+}
+
+class PanelSirkuitRuang {
+  constructor(batas) { this._batas = batas; }
+  get batasDaya() { return this._batas; }
+  periksaOverload(d) { return d > this._batas; }
+}
+class Ruangan {
+  constructor(nama, batas) {
+    this.id = ++Ruangan.n; this._nama = nama; this._perangkat = [];
+    this._panel = new PanelSirkuitRuang(batas); // komposisi: panel dibuat bersama ruangan
+    catat('Ruangan “' + nama + '” dibuat → PanelSirkuitRuang ikut dibuat (komposisi)', 't-ok');
+  }
+  get nama() { return this._nama; } get panel() { return this._panel; } get perangkat() { return this._perangkat; }
+  tambah(b) { this._perangkat.push(b); }
+  lepas(id) { const i = this._perangkat.findIndex(b => b.id === id); return i < 0 ? null : this._perangkat.splice(i, 1)[0]; }
+  hitungDayaRuangan() { return this._perangkat.reduce((t, b) => t + b.hitungDayaAktif(), 0); }
+  hancurkan() {
+    const lepas = this._perangkat; this._perangkat = [];
+    catat('Ruangan “' + this._nama + '” dihapus → PanelSirkuitRuang ikut dihancurkan (komposisi)', 't-bad');
+    this._panel = null; return lepas;
+  }
+}
+Ruangan.n = 0;
+
+class TarifListrikPLN {
+  constructor() { this.golongan = 2200; }
+  static get TARIF() { const o = {}; for (const g in GOL) o[g] = GOL[g][1]; return o; } // simulasi
+  hitungBiaya(kwh, puncak, gol) { return kwh * TarifListrikPLN.TARIF[gol || this.golongan] * (puncak ? 1.25 : 1); }
+}
+
+class SmartHomeManager {
+  constructor() { this._ruangan = []; this._gudang = []; this.tarif = new TarifListrikPLN(); } // asosiasi ke tarif
+  get ruangan() { return this._ruangan; } get gudang() { return this._gudang; }
+  get kapasitas() { return this.tarif.golongan; }
+  daftarkanRuangan(r) { this._ruangan.push(r); } // agregasi
+  semuaPerangkat() { return this._ruangan.flatMap(r => r.perangkat); }
+  hitungDayaTotal() { let t = 0; for (const b of this.semuaPerangkat()) t += b.hitungDayaAktif(); return t; } // polimorfik
+  hapusRuangan(id) {
+    const i = this._ruangan.findIndex(r => r.id === id); if (i < 0) return;
+    const r = this._ruangan.splice(i, 1)[0], lepas = r.hancurkan();
+    lepas.forEach(b => { b.matikan(); this._gudang.push(b); });
+    catat(lepas.length + ' perangkat tetap hidup di luar ruangan (agregasi)', 't-ok');
+  }
+  cari(id) {
+    for (const r of this._ruangan) { const b = r.perangkat.find(x => x.id === id); if (b) return { b, dari: r }; }
+    const b = this._gudang.find(x => x.id === id); return b ? { b, dari: null } : null;
+  }
+  pindahkanPerangkat(id, tujuan) {
+    const c = this.cari(id); if (!c) return;
+    if (c.dari) c.dari.lepas(id); else this._gudang = this._gudang.filter(x => x.id !== id);
+    if (tujuan === 'g') { c.b.matikan(); this._gudang.push(c.b); catat(c.b.nama + ' dilepas dari ruangan', 't-acc'); return; }
+    const t = this._ruangan.find(r => r.id === +tujuan); t.tambah(c.b);
+    catat('Mutasi: ' + c.b.nama + ' → ' + t.nama, 't-acc');
+  }
+  jalankanLoadShedding() {
+    const k = this.semuaPerangkat().filter(b => b.aktif && b.hitungDayaAktif() > 0)
+      .sort((a, b) => b.prioritas - a.prioritas || b.hitungDayaAktif() - a.hitungDayaAktif());
+    const mati = [];
+    if (this.hitungDayaTotal() > this.kapasitas) catat('Overload: ' + Math.round(this.hitungDayaTotal()) + ' W > ' + this.kapasitas + ' W', 't-bad');
+    while (this.hitungDayaTotal() > this.kapasitas && k.length) {
+      const b = k.shift(); b.matikan(); mati.push(b);
+      catat('Load shedding: ' + b.nama + ' dimatikan (prioritas ' + b.prioritas + ')', 't-acc');
+    }
+    return mati;
+  }
+}
+
+/* ===== Aplikasi ===== */
+const JENIS = { LampuCerdas: ['💡', 'Lampu Cerdas'], AirConditioner: ['❄️', 'Air Conditioner (AC)'], WaterHeater: ['🚿', 'Water Heater (Pemanas)'], InverterSurya: ['☀️', 'Inverter Surya (Wp)'] };
+const KELAS = { LampuCerdas, AirConditioner, WaterHeater, InverterSurya };
+const PRIO = { 1: 'Prioritas 1 (Tinggi / Kritis)', 2: 'Prioritas 2 (Sedang)', 3: 'Prioritas 3 (Rendah / Shedding)' };
+const GOL = { 900: ['R-1 / 900 VA', 1352], 1300: ['R-1 / 1.300 VA', 1444], 2200: ['R-1 / 2.200 VA', 1444], 3500: ['R-2 / 3.500 VA', 1699], 6600: ['B-2 / 6.600 VA', 1699] };
+const PERILAKU = { LampuCerdas: 'daya sebanding dengan kecerahan', AirConditioner: 'daya naik saat suhu diturunkan', WaterHeater: 'daya konstan tinggi saat aktif', InverterSurya: 'sumber energi: daya negatif' };
+const TABS = [['dash', '📊', 'Dashboard'], ['ruang', '🏠', 'Ruangan'], ['poli', '🧬', 'Polimorfisme'], ['hidup', '♻️', 'Siklus Hidup'], ['tagih', '🧾', 'Tagihan'], ['hemat', '🌿', 'Hemat Energi'], ['uml', '📐', 'Arsitektur'], ['uji', '✅', 'Uji Skenario']];
+const M = new SmartHomeManager();
+let auto = true, bt = 'poli', kwh = 100, puncak = false, jam = 5, hari = 30, hasil = null; const riwayat = [];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nf = n => Math.round(n).toLocaleString('id-ID');
+const rp = n => 'Rp' + nf(n);
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', 3200); }
+function buat(j, n, p, d) { const b = new KELAS[j](n || JENIS[j][1], p); if (d) b.setDayaNominal(d); return b; }
+function seed() {
+  const k = new Ruangan('Kamar Tidur', 1500), t = new Ruangan('Ruang Tamu', 2000), d = new Ruangan('Dapur', 1800);
+  [k, t, d].forEach(r => M.daftarkanRuangan(r));
+  k.tambah(buat('LampuCerdas', 'Lampu Kamar')); k.tambah(buat('AirConditioner', 'AC Kamar'));
+  t.tambah(buat('LampuCerdas', 'Lampu Tamu')); t.tambah(buat('AirConditioner', 'AC Tamu')); t.tambah(buat('InverterSurya', 'Inverter Atap'));
+  d.tambah(buat('LampuCerdas', 'Lampu Dapur')); d.tambah(buat('WaterHeater', 'Water Heater'));
+  M.semuaPerangkat().filter(b => b instanceof LampuCerdas).forEach(b => b.nyalakan());
+  riwayat.push(Math.round(M.hitungDayaTotal()));
+}
+function opsiTujuan(skip) { return M.ruangan.filter(r => r !== skip).map(r => `<option value="${r.id}">${esc(r.nama)}</option>`).join('') + '<option value="g">(lepas dari ruangan)</option>'; }
+const bar = (p, over) => `<div class="bar"><i style="width:${p}%;background:${over ? 'var(--ink)' : 'var(--orange)'}"></i></div>`;
+function spark() {
+  const a = riwayat; if (a.length < 2) return '<p class="note">Belum ada riwayat. Ubah status perangkat untuk mengisi grafik.</p>';
+  const W = 600, H = 140, mx = Math.max(M.kapasitas, ...a) * 1.1, mn = Math.min(0, ...a), x = i => i / (a.length - 1) * W, y = v => H - (v - mn) / (mx - mn) * H;
+  const pts = a.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' '), cy = y(M.kapasitas);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="#4F252E" stroke-dasharray="6 5"/><polyline points="${pts}" fill="none" stroke="#F4AE52" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg><p class="note">Riwayat beban netto (W). Garis putus-putus = batas hunian ${M.kapasitas} W.</p>`;
+}
+function devHtml(b, r) {
+  const w = b.hitungDayaAktif(); let ctl = '';
+  if (b instanceof AirConditioner) ctl += `<label>Suhu <input type="number" data-act="suhu" data-id="${b.id}" value="${b.suhu}"> °C</label>`;
+  if (b instanceof LampuCerdas) ctl += `<label>Terang <input type="range" min="10" max="100" step="10" data-act="kec" data-id="${b.id}" value="${b.kecerahan}"></label>`;
+  ctl += `<select data-act="prio" data-id="${b.id}" title="Prioritas">${[1, 2, 3].map(p => `<option value="${p}"${p === b.prioritas ? ' selected' : ''}>${['', 'P1 Kritis', 'P2 Sedang', 'P3 Shedding'][p]}</option>`).join('')}</select>`;
+  ctl += `<select data-act="pindah" data-id="${b.id}"><option value="">Pindah ke…</option>${opsiTujuan(r)}</select>`;
+  return `<div class="dev"><div class="dh"><div><div class="dn">${JENIS[b.constructor.name][0]} ${esc(b.nama)}</div><div class="cl">${b.constructor.name} · ${nf(b.dayaNominal)} W nominal</div></div><div class="row"><span class="w${w < 0 ? ' neg' : ''}">${nf(w)} W</span><button class="sm tg${b.aktif ? '' : ' off'}" data-act="toggle" data-id="${b.id}">${b.aktif ? 'ON' : 'OFF'}</button></div></div><div class="ctl">${ctl}</div></div>`;
+}
+function roomHtml(r) {
+  const d = r.hitungDayaRuangan(), lim = r.panel.batasDaya, over = r.panel.periksaOverload(d), p = Math.min(100, Math.max(0, d / lim * 100));
+  return `<div class="card"><div class="dh"><h2>${esc(r.nama)}</h2><button class="sm bad" data-act="hapus" data-id="${r.id}">Hapus</button></div><div style="margin-bottom:6px"><span class="badge${over ? ' bad' : ''}">Panel ${nf(d)} / ${lim} W${over ? ' · beban lebih' : ''}</span></div>${bar(p, over)}${r.perangkat.length ? r.perangkat.map(b => devHtml(b, r)).join('') : '<p class="note">Belum ada perangkat.</p>'}</div>`;
+}
+function tips() {
+  const t = []; M.semuaPerangkat().forEach(b => {
+    if (b instanceof AirConditioner && b.aktif && b.suhu < 25) t.push([`Naikkan ${esc(b.nama)} ke 25°C`, Math.round(b.dayaNominal * 0.03 * (25 - b.suhu))]);
+    if (b instanceof WaterHeater && b.aktif) t.push([`Matikan ${esc(b.nama)} saat tidak dipakai`, b.dayaNominal]);
+    if (b instanceof LampuCerdas && b.aktif && b.kecerahan > 70) t.push([`Redupkan ${esc(b.nama)} ke 60%`, Math.round(b.dayaNominal * (b.kecerahan - 60) / 100)]);
+  }); return t;
+}
+
+function vRuang() {
+  const gd = M.gudang.length ? M.gudang.map(b => devHtml(b, null)).join('') : '<p class="note">Kosong. Hapus sebuah ruangan untuk melihat perangkatnya selamat di sini (agregasi).</p>';
+  return `<details class="card"><summary>Tambah Ruangan / Perangkat Baru</summary><h2 style="margin-top:12px">Buat ruangan baru (komposisi)</h2><div class="form"><input type="text" id="rn" placeholder="Nama ruangan" maxlength="24"><input type="number" id="rb" value="1500" style="width:90px"><span class="cl">W panel</span><button data-act="addr">+ Daftarkan Ruangan</button></div>
+    <h2 style="margin-top:16px">Tambah perangkat baru (agregasi)</h2><div class="form"><select id="dj">${Object.keys(JENIS).map(j => `<option value="${j}">${JENIS[j][1]}</option>`).join('')}</select><input type="text" id="dn" placeholder="Nama (opsional)" maxlength="24"><input type="number" id="dd" placeholder="Daya W" style="width:90px"><select id="dp">${[1, 2, 3].map(p => `<option value="${p}"${p === 2 ? ' selected' : ''}>${PRIO[p]}</option>`).join('')}</select><select id="dt">${opsiTujuan(null).replace('(lepas dari ruangan)', '(tanpa ruangan)')}</select><button data-act="addd">+ Tambah Perangkat</button></div></details>
+    <div class="grid">${M.ruangan.map(roomHtml).join('')}</div><div class="card" style="margin-top:14px"><h2>📦 Pool perangkat tanpa ruangan (${M.gudang.length})</h2><p class="note" style="margin-top:0">Perangkat di sini selamat setelah ruangannya dihapus dan siap dipindahkan.</p>${gd}</div>`;
+}
+function vPoli() {
+  const L = M.semuaPerangkat(), tot = M.hitungDayaTotal();
+  return `<div class="card"><h2>🧬 Polimorfisme dinamis (dynamic binding)</h2><p class="sub">Satu koleksi BebanListrik, satu pemanggilan metode yang sama, hasil berbeda sesuai kelas objek sebenarnya.</p><div class="code">for (BebanListrik b : semuaPerangkat())\n    total += b.hitungDayaAktif();   // tanpa instanceof / if tipe</div></div>
+    <div class="card"><div class="tblw"><table class="tbl"><tr><th>Objek</th><th>Kelas konkret</th><th>Perilaku hitungDayaAktif()</th><th>Prioritas</th><th>Hasil</th></tr>${L.map(b => `<tr><td>${esc(b.nama)}</td><td>${b.constructor.name}</td><td>${PERILAKU[b.constructor.name]}</td><td>P${b.prioritas}</td><td><b>${nf(b.hitungDayaAktif())} W</b></td></tr>`).join('')}<tr class="me"><td colspan="4">Total (satu loop)</td><td>${nf(tot)} W</td></tr></table></div>
+    <div class="row" style="margin-top:12px"><button data-act="allon">Panggil nyalakan() ke semua</button><button class="sec" data-act="alloff">Panggil matikan() ke semua</button></div></div>`;
+}
+function vHidup() {
+  return `<div class="grid"><div class="card"><h2>◆ Komposisi (part-of)</h2><p style="margin:0">PanelSirkuitRuang dibuat di dalam konstruktor Ruangan dan dihancurkan saat Ruangan dihapus. Coba tombol Hapus pada tab Ruangan, lalu lihat log.</p></div>
+    <div class="card"><h2>◇ Agregasi (has-a)</h2><p style="margin:0">Ruangan hanya menyimpan referensi ke BebanListrik. Saat ruangan dihapus, perangkat tetap hidup di pool dan dapat dipindahkan lagi. Hunian saat ini: <b>${M.ruangan.length} ruangan</b>, <b>${M.gudang.length} perangkat di pool</b>.</p></div></div>
+    <div class="card" style="margin-top:14px"><div class="dh"><h2>📜 Siklus hidup objek (audit log)</h2><div class="row"><button class="sm sec" data-act="refresh">Refresh Log</button><button class="sm sec" data-act="clearlog">Bersihkan</button></div></div><div id="log">${logs.length ? logs.map(l => `<div class="${l.tipe}">${esc(l.msg)}</div>`).join('') : '<div>Belum ada aktivitas.</div>'}</div></div>`;
+}
+function vTagih() {
+  const tot = Math.max(0, M.hitungDayaTotal()), e = tot / 1000 * jam * hari, cap = M.kapasitas;
+  return `<div class="card"><h2>🧾 Proyeksi tagihan bulanan</h2><p class="sub">Dihitung dari beban netto saat ini (${nf(tot)} W) yang dianggap konstan.</p><div class="form"><label>Jam pakai/hari <input type="number" data-act="jam" value="${jam}"></label><label>Hari/bulan <input type="number" data-act="hari" value="${hari}"></label></div><p style="margin:12px 0 0">Energi: <b>${e.toFixed(1)} kWh</b> per bulan</p></div>
+    <div class="card"><div class="tblw"><table class="tbl"><tr><th>Golongan tarif</th><th>Tarif/kWh</th><th>Normal</th><th>Jam puncak (+25%)</th></tr>${Object.keys(GOL).map(g => `<tr class="${+g === cap ? 'me' : ''}"><td>${GOL[g][0]}</td><td>Rp ${nf(GOL[g][1])}</td><td>${rp(M.tarif.hitungBiaya(e, false, g))}</td><td>${rp(M.tarif.hitungBiaya(e, true, g))}</td></tr>`).join('')}</table></div><p class="note">Tarif bersifat simulasi untuk demo (relasi asosiasi SmartHomeManager → TarifListrikPLN), bukan tarif resmi.</p></div>`;
+}
+function vHemat() {
+  const t = tips(), hemat = t.reduce((a, x) => a + x[1], 0), tot = M.hitungDayaTotal(), skor = Math.max(0, Math.min(100, Math.round(100 - Math.max(0, tot) / M.kapasitas * 60 - t.length * 6))), surya = M.semuaPerangkat().reduce((a, b) => a + Math.min(0, b.hitungDayaAktif()), 0);
+  return `<div class="grid"><div class="card eco"><h2>🌿 Skor efisiensi</h2><div class="big">${skor}<span style="font-size:1rem">/100</span></div>${bar(skor, false)}<p class="note">Makin rendah beban dan makin sedikit pemborosan, makin tinggi skor.</p></div>
+    <div class="card eco"><h2>☀️ Energi surya</h2><div class="big">${nf(-surya)} W</div><p class="note">Beban yang dikurangi oleh inverter surya yang menyala.</p></div></div>
+    <div class="card eco" style="margin-top:14px"><h2>💡 Tips hemat energi</h2>${t.length ? '<ul>' + t.map(x => `<li>${x[0]}, hemat ± <b>${x[1]} W</b></li>`).join('') + `</ul><p class="note">Potensi hemat total ± ${nf(hemat)} W.</p>` : '<p style="margin:0">Bagus! Tidak ada pemborosan yang terdeteksi saat ini.</p>'}</div>
+    <div class="card" style="margin-top:14px"><h2>📈 Riwayat beban</h2>${spark()}</div>`;
+}
+const KLS = [['BebanListrik', 'abstrak', '# nama, # dayaNominal, # aktif, # prioritas', 'hitungDayaAktif(), nyalakan(), matikan()'], ['LampuCerdas', 'turunan', '- tingkatKecerahan', 'setKecerahan()'], ['AirConditioner', 'turunan', '- suhuSetelan (16–30°C)', 'setSuhu() dengan validasi'], ['WaterHeater', 'turunan', '- sedangMemanaskan', 'hitungDayaAktif()'], ['InverterSurya', 'turunan', '- kapasitasPuncak, - tingkatIrradiasi', 'daya negatif (sumber)'], ['PanelSirkuitRuang', 'kelas', '- batasDaya', 'periksaOverload()'], ['Ruangan', 'kelas', '- panel, - daftarPerangkat', 'tambah(), lepas(), hancurkan()'], ['SmartHomeManager', 'kelas', '- daftarRuangan, - tarif', 'hitungDayaTotal(), jalankanLoadShedding(), pindahkanPerangkat()'], ['TarifListrikPLN', 'kelas', '- golonganDaya, - tarifPerKwh', 'hitungBiaya()']];
+const REL = [['Komposisi ◆', 'Ruangan → PanelSirkuitRuang', 'Panel lahir dan mati bersama ruangan'], ['Agregasi ◇', 'Ruangan → BebanListrik', 'Perangkat bisa dipindah dan tetap hidup'], ['Agregasi ◇', 'SmartHomeManager → Ruangan', 'Manajer hanya menyimpan referensi ruangan'], ['Asosiasi →', 'SmartHomeManager → TarifListrikPLN', 'Tarif dipakai saat menghitung tagihan'], ['Pewarisan △', '4 perangkat → BebanListrik', 'Is-a, polimorfisme lewat kelas abstrak']];
+function vUml() {
+  return `<div class="card"><h2>📐 Daftar kelas (9 kelas)</h2><div class="tblw"><table class="tbl"><tr><th>Kelas</th><th>Jenis</th><th>Atribut</th><th>Metode utama</th></tr>${KLS.map(k => `<tr><td><b>${k[0]}</b></td><td>${k[1]}</td><td>${k[2]}</td><td>${k[3]}</td></tr>`).join('')}</table></div></div>
+    <div class="card"><h2>🔗 Relasi antarobjek</h2><div class="tblw"><table class="tbl"><tr><th>Relasi</th><th>Kelas</th><th>Makna</th></tr>${REL.map(k => `<tr><td><b>${k[0]}</b></td><td>${k[1]}</td><td>${k[2]}</td></tr>`).join('')}</table></div></div>
+    <div class="card"><h2>🎯 Pemetaan CPMK</h2><p style="margin:0"><b>CPMK-01:</b> kelas, objek, konstruktor, asosiasi, agregasi, komposisi.<br><b>CPMK-02:</b> enkapsulasi (validasi suhu AC), pewarisan, abstraksi (BebanListrik), polimorfisme dinamis (total beban).</p></div>`;
+}
+function sandbox() {
+  const m = new SmartHomeManager(), a = new Ruangan('A', 2000), b = new Ruangan('B', 2000); m.daftarkanRuangan(a); m.daftarkanRuangan(b);
+  a.tambah(buat('LampuCerdas')); a.tambah(buat('AirConditioner')); b.tambah(buat('AirConditioner')); b.tambah(buat('WaterHeater')); b.tambah(buat('InverterSurya'));
+  m.semuaPerangkat().forEach(x => x.nyalakan()); return m;
+}
+const UJI = [
+  ['Daftarkan ruangan → PanelSirkuitRuang dibuat (komposisi)', () => new Ruangan('T', 1000).panel instanceof PanelSirkuitRuang],
+  ['Penempatan 4 jenis perangkat ke ruangan (agregasi)', () => { const r = new Ruangan('T', 1000); Object.keys(KELAS).forEach(j => r.tambah(buat(j))); return r.perangkat.length === 4; }],
+  ['BebanListrik abstrak tidak dapat diinstansiasi', () => { try { new BebanListrik('x', 1, 1); return false; } catch (e) { return e instanceof TypeError; } }],
+  ['Total beban polimorfik sama dengan jumlah daya; inverter negatif', () => { const m = sandbox(), s = m.semuaPerangkat().reduce((t, x) => t + x.hitungDayaAktif(), 0); return Math.abs(m.hitungDayaTotal() - s) < 1e-9 && m.semuaPerangkat().some(x => x.hitungDayaAktif() < 0); }],
+  ['Suhu AC di luar 16–30°C ditolak, nilai valid diterima', () => { const a = new AirConditioner('a'); return a.setSuhu(35) === false && a.setSuhu(10) === false && a.setSuhu(24) === true; }],
+  ['Load shedding mematikan prioritas rendah hingga beban aman', () => { const m = sandbox(); m.tarif.golongan = 2200; m.jalankanLoadShedding(); const wh = m.semuaPerangkat().find(x => x instanceof WaterHeater); return m.hitungDayaTotal() <= 2200 && !wh.aktif; }],
+  ['Mutasi perangkat antarruangan', () => { const m = sandbox(), x = m.ruangan[0].perangkat[0]; m.pindahkanPerangkat(x.id, m.ruangan[1].id); return m.ruangan[1].perangkat.includes(x) && !m.ruangan[0].perangkat.includes(x); }],
+  ['Hapus ruangan: panel hancur, perangkat tetap hidup', () => { const m = sandbox(), r = m.ruangan[0], x = r.perangkat[0]; m.hapusRuangan(r.id); return r.panel === null && m.gudang.includes(x) && x instanceof BebanListrik; }],
+  ['Tagihan jam puncak = kWh × tarif × 1,25', () => { const t = new TarifListrikPLN(); return Math.abs(t.hitungBiaya(100, true, 2200) - 100 * 1444 * 1.25) < 1e-6; }],
+];
+function jalankanUji() { muted = true; try { hasil = UJI.map(u => { try { return [u[0], !!u[1]()]; } catch (e) { return [u[0], false]; } }); } finally { muted = false; } }
+function vUji() {
+  const ok = hasil ? hasil.filter(h => h[1]).length : 0;
+  return `<div class="card"><h2>✅ Uji skenario otomatis</h2><p class="sub">Menjalankan skenario uji proposal pada hunian sandbox (tidak mengubah data di tab lain).</p><button data-act="runtests">Jalankan semua uji</button>${hasil ? `<p style="margin:12px 0 0"><b>${ok} / ${hasil.length}</b> lulus</p><div class="tblw"><table class="tbl">${hasil.map(h => `<tr><td>${h[1] ? '<span class="pillok">LULUS</span>' : '<span class="pillbad">GAGAL</span>'}</td><td>${h[0]}</td></tr>`).join('')}</table></div>` : ''}</div>`;
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act],[data-bt]'); if (!t) return;
+  if (t.dataset.bt) { bt = t.dataset.bt; render(); return; }
+  const a = t.dataset.act, id = +t.dataset.id;
+  if (a === 'toggle') { const c = M.cari(id); if (c.dari === null) { toast('Tempatkan perangkat ke ruangan dulu'); catat(c.b.nama + ' belum berada di ruangan', 't-bad'); render(); return; } c.b.aktif ? c.b.matikan() : c.b.nyalakan(); commit(); }
+  else if (a === 'hapus') { M.hapusRuangan(id); commit(); }
+  else if (a === 'overload') { M.semuaPerangkat().forEach(b => b.nyalakan()); catat('Simulasi: semua perangkat dinyalakan', 't-acc'); commit(); }
+  else if (a === 'allon' || a === 'alloff') { M.semuaPerangkat().forEach(b => a === 'allon' ? b.nyalakan() : b.matikan()); catat('Polimorfisme: ' + (a === 'allon' ? 'nyalakan()' : 'matikan()') + ' dipanggil pada semua BebanListrik', 't-acc'); commit(); }
+  else if (a === 'shed') { const n = M.jalankanLoadShedding().length; toast(n ? n + ' perangkat dimatikan (load shedding)' : 'Beban aman, tidak perlu load shedding'); commit(); }
+  else if (a === 'reset') { resetAll(); }
+  else if (a === 'refresh') { render(); }
+  else if (a === 'clearlog') { logs.length = 0; render(); }
+  else if (a === 'runtests') { jalankanUji(); render(); }
+  else if (a === 'addr') {
+    const n = document.getElementById('rn').value.trim(), b = +document.getElementById('rb').value;
+    if (!n || !(b > 0)) { toast('Nama ruangan dan batas panel harus valid'); return; }
+    M.daftarkanRuangan(new Ruangan(n, b)); render();
+  }
+  else if (a === 'addd') {
+    const j = document.getElementById('dj').value, tj = document.getElementById('dt').value, n = document.getElementById('dn').value.trim(), d = +document.getElementById('dd').value, p = +document.getElementById('dp').value;
+    const b = buat(j, n, p, d); catat(`${b.constructor.name} “${b.nama}” dibuat`, 't-ok');
+    if (tj === 'g') M.gudang.push(b); else M.ruangan.find(r => r.id === +tj).tambah(b);
+    render();
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target, a = t.dataset.act; if (!a) return; const id = +t.dataset.id;
+  if (a === 'suhu') {
+    const c = M.cari(id), v = Number(t.value);
+    if (!c.b.setSuhu(v)) { toast('Suhu harus berada dalam rentang 16–30°C!'); catat(`Ditolak: suhu ${t.value}°C di luar rentang 16–30°C (enkapsulasi)`, 't-bad'); }
+    else catat(`${c.b.nama} diatur ke ${v}°C`, 't-acc');
+    commit();
+  }
+  else if (a === 'kec') { M.cari(id).b.setKecerahan(+t.value); commit(); }
+  else if (a === 'prio') { M.cari(id).b.setPrioritas(+t.value); catat('Prioritas ' + M.cari(id).b.nama + ' diubah ke P' + t.value, 't-acc'); render(); }
+  else if (a === 'pindah') { if (t.value) { M.pindahkanPerangkat(id, t.value); commit(); } }
+  else if (a === 'auto') { auto = t.checked; commit(); }
+  else if (a === 'gol') { M.tarif.golongan = +t.value; catat('Golongan daya diubah ke ' + GOL[t.value][0], 't-acc'); commit(); }
+  else if (a === 'kwh') { kwh = Math.max(0, +t.value || 0); render(); }
+  else if (a === 'jam') { jam = Math.min(24, Math.max(0, +t.value || 0)); render(); }
+  else if (a === 'hari') { hari = Math.min(31, Math.max(0, +t.value || 0)); render(); }
+  else if (a === 'pk') { puncak = t.checked; render(); }
+});
+
+
+/* ===== Tampilan baru ===== */
+const $ = id => document.getElementById(id);
+const SLIDES = [['Smart Energy Management', 'Pantau beban tiap ruangan, jaga di bawah kapasitas, dan atur semua perangkat dalam satu dashboard.'], ['Energy Saving Potential', 'Tips hemat otomatis dan energi surya membantu menekan beban serta tagihan listrik.'], ['Bebas Overload', 'Load shedding mematikan perangkat prioritas rendah sebelum pemutus arus trip.']];
+const FITUR = [['⚡', 'Load Shedding Otomatis', 'Perangkat berprioritas rendah dimatikan lebih dulu saat beban melewati batas hunian.'], ['🏠', 'Panel per Ruangan', 'Tiap ruangan memiliki panel sirkuit sendiri (komposisi) dan perangkat yang bisa dipindah (agregasi).'], ['🧾', 'Tarif & Tagihan PLN', 'Hitung biaya per golongan daya dengan faktor jam beban puncak.'], ['☀️', 'Energi Surya', 'Inverter surya dihitung sebagai beban negatif yang mengurangi beban netto.']];
+let si = 0, timer;
+function gaugeHtml() { return '<div class="gauge"><svg viewBox="0 0 160 160"><circle class="gt" cx="80" cy="80" r="68"/><circle class="g-arc" cx="80" cy="80" r="68" transform="rotate(-90 80 80)"/></svg><div class="gc"><b class="g-val">0</b><span>watt</span><em class="g-st">AMAN</em></div></div>'; }
+function tick(el, to) { const from = el._v || 0, t0 = performance.now(); el._v = to; (function f(t) { const k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3); el.textContent = nf(from + (to - from) * e); if (k < 1) requestAnimationFrame(f); })(t0); }
+function updateGauges() {
+  const tot = M.hitungDayaTotal(), cap = M.kapasitas, p = Math.min(100, Math.max(0, tot / cap * 100)), trip = tot > cap, C = 2 * Math.PI * 68;
+  document.querySelectorAll('.gauge').forEach(g => {
+    g.querySelector('.g-arc').style.strokeDasharray = (p / 100 * C) + ' ' + C; g.classList.toggle('trip', trip);
+    g.querySelector('.g-st').textContent = trip ? 'OVERLOAD' : tot > cap * 0.8 ? 'WASPADA' : 'AMAN'; tick(g.querySelector('.g-val'), Math.max(0, tot));
+  });
+  document.querySelectorAll('.g-cap').forEach(e => e.textContent = 'Batas hunian ' + nf(cap) + ' W · ' + Math.round(p) + '% terpakai');
+}
+function vSim() {
+  const tot = M.hitungDayaTotal(), cap = M.kapasitas, trip = tot > cap, akt = M.semuaPerangkat().filter(b => b.aktif).length;
+  return (trip ? '<div class="warn">⚠️ Beban melebihi batas hunian: pemutus arus akan trip! Jalankan load shedding atau matikan perangkat.</div>' : '') +
+    `<div class="card"><div class="stats"><div class="stat"><b>${nf(tot)} W</b><span>Total beban netto</span></div><div class="stat"><b>${nf(cap)} W</b><span>Batas hunian</span></div><div class="stat"><b>${akt}/${M.semuaPerangkat().length}</b><span>Perangkat menyala</span></div></div>
+    <div class="row"><button data-act="shed">⚡ Jalankan Load Shedding</button><button data-act="overload" class="sec">Simulasi overload</button><button class="sec" data-act="reset">Reset</button><label><input type="checkbox" data-act="auto"${auto ? ' checked' : ''}> Otomatis</label></div></div>
+    <div class="grid"><div class="card"><h2>🧾 Kalkulator tagihan PLN</h2><div class="form"><select data-act="gol">${Object.keys(GOL).map(g => `<option value="${g}"${+g === cap ? ' selected' : ''}>${GOL[g][0]} (Rp ${nf(GOL[g][1])})</option>`).join('')}</select><label>kWh <input type="number" data-act="kwh" value="${kwh}"></label></div><label style="display:block;margin-top:8px"><input type="checkbox" data-act="pk"${puncak ? ' checked' : ''}> Faktor jam puncak (WBP +25%)</label><p style="margin:10px 0 0">Estimasi: <b style="font-size:1.5rem">${rp(M.tarif.hitungBiaya(kwh, puncak))}</b></p></div>
+    <div class="card"><h2>📈 Riwayat beban</h2>${spark()}</div></div>`;
+}
+const BT = [['poli', '🧬 Polimorfisme', vPoli], ['hidup', '♻️ Siklus Hidup', vHidup], ['uml', '📐 Arsitektur', vUml], ['uji', '✅ Uji Skenario', vUji]];
+function vBukti() { return `<nav class="tabs">${BT.map(t => `<button data-bt="${t[0]}"${t[0] === bt ? ' class="on"' : ''}>${t[1]}</button>`).join('')}</nav>` + BT.find(t => t[0] === bt)[2](); }
+function render() {
+  const d = document.querySelector('#v-ruang details'), open = d && d.open;
+  $('v-sim').innerHTML = vSim(); $('v-ruang').innerHTML = vRuang(); $('v-bukti').innerHTML = vBukti();
+  $('v-hemat').innerHTML = vHemat() + '<div style="height:16px"></div>' + vTagih();
+  if (open) document.querySelector('#v-ruang details').open = true;
+  updateGauges();
+}
+function commit() { if (auto) M.jalankanLoadShedding(); riwayat.push(Math.round(M.hitungDayaTotal())); if (riwayat.length > 40) riwayat.shift(); render(); }
+function resetAll() { M.ruangan.length = 0; M.gudang.length = 0; M.tarif.golongan = 2200; logs.length = 0; riwayat.length = 0; hasil = null; Ruangan.n = 0; seed(); render(); toast('Simulasi dikembalikan ke kondisi awal'); }
+
+/* demo terpandu */
+const DEMO = [
+  ['Kondisi awal: beban rendah, status AMAN.', 'simulasi', () => resetAll()],
+  ['Semua perangkat dinyalakan → overload → load shedding mematikan Water Heater (prioritas 3).', 'simulasi', () => { M.semuaPerangkat().forEach(b => b.nyalakan()); catat('Simulasi: semua perangkat dinyalakan', 't-acc'); commit(); }],
+  ['Enkapsulasi: suhu AC 35°C ditolak karena di luar rentang 16–30°C.', 'ruangan', () => { const a = M.semuaPerangkat().find(b => b instanceof AirConditioner); if (a && !a.setSuhu(35)) { toast('Suhu harus berada dalam rentang 16–30°C!'); catat('Ditolak: suhu 35°C di luar rentang 16–30°C (enkapsulasi)', 't-bad'); } render(); }],
+  ['Hapus ruangan → panel ikut hancur (komposisi), perangkat selamat di pool (agregasi).', 'bukti', () => { const r = M.ruangan[0]; if (r) M.hapusRuangan(r.id); bt = 'hidup'; commit(); }],
+  ['Polimorfisme: satu loop memanggil metode yang sama, hasilnya berbeda tiap kelas.', 'bukti', () => { bt = 'poli'; render(); }],
+  ['Semua skenario uji dijalankan: lulus.', 'bukti', () => { bt = 'uji'; jalankanUji(); render(); }],
+];
+let ds = -1;
+function demoNext() {
+  ds++; if (ds >= DEMO.length) { demoClose(); toast('Demo selesai'); return; }
+  const s = DEMO[ds]; $('demo').hidden = false; $('d-t').textContent = 'Demo · langkah ' + (ds + 1) + '/' + DEMO.length; $('d-c').textContent = s[0];
+  $(s[1]).scrollIntoView({ behavior: 'smooth', block: 'start' }); s[2]();
+  $('d-n').textContent = ds === DEMO.length - 1 ? 'Selesai ✓' : 'Lanjut ▶';
+}
+function demoClose() { $('demo').hidden = true; ds = -1; }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return; const a = t.dataset.act;
+  if (a === 'demo') { ds = -1; demoNext(); } else if (a === 'demonext') demoNext(); else if (a === 'democlose') demoClose();
+});
+
+/* hero, hitung-naik, reveal, scrollspy */
+function slide(n) { si = (n + SLIDES.length) % SLIDES.length; document.querySelectorAll('.slide').forEach((e, i) => e.classList.toggle('on', i === si)); document.querySelectorAll('.dot').forEach((e, i) => e.classList.toggle('on', i === si)); }
+function autoplay() { clearInterval(timer); timer = setInterval(() => slide(si + 1), 5500); }
+function initUI() {
+  $('slides').innerHTML = SLIDES.map((s, i) => { const w = s[0].split(' '), l = w.pop(); return `<div class="slide${i ? '' : ' on'}"><span class="eyebrow">Proyek 3 · PBO</span><h1>${w.join(' ')} <em>${l}</em></h1><p>${s[1]}</p></div>`; }).join('');
+  $('dots').innerHTML = SLIDES.map((s, i) => `<button class="dot${i ? '' : ' on'}" data-s="${i}" aria-label="Slide ${i + 1}"></button>`).join('');
+  $('dots').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { slide(+b.dataset.s); autoplay(); } });
+  $('pv').onclick = () => { slide(si - 1); autoplay(); }; $('nx').onclick = () => { slide(si + 1); autoplay(); }; autoplay();
+  document.querySelectorAll('.gslot').forEach(e => e.innerHTML = gaugeHtml());
+  $('cnt').innerHTML = [[9, 'Kelas inti'], [4, 'Pilar PBO'], [3, 'Jenis relasi'], [UJI.length, 'Skenario uji']].map(c => `<div><b data-to="${c[0]}">0</b><span>${c[1]}</span></div>`).join('');
+  $('fg').innerHTML = FITUR.map(f => `<div class="fc rv"><i>${f[0]}</i><h3>${f[1]}</h3><p>${f[2]}</p></div>`).join('');
+  $('bg').onclick = () => $('mn').classList.toggle('open'); $('mn').onclick = () => $('mn').classList.remove('open');
+  const hd = $('hd'); const sc = () => hd.classList.toggle('sc', window.scrollY > 40); window.addEventListener('scroll', sc); sc();
+  const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: 0.12 });
+  document.querySelectorAll('.rv').forEach(e => io.observe(e));
+  const co = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { const b = x.target.querySelectorAll('[data-to]'); b.forEach(el => { const to = +el.dataset.to, t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 1200); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); }); co.disconnect(); } }), { threshold: 0.4 });
+  co.observe($('cnt'));
+  const links = [...document.querySelectorAll('#mn a')], so = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) links.forEach(l => l.classList.toggle('on', l.getAttribute('href') === '#' + x.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+  ['home', 'simulasi', 'ruangan', 'bukti', 'hemat'].forEach(id => so.observe($(id)));
+  window.addEventListener('load', () => setTimeout(() => $('loader').classList.add('off'), 700));
+}
+seed(); initUI(); render();
+</script>
+</body>
+</html>
